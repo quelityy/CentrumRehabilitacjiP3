@@ -1,9 +1,37 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-@Body
+<div class="page">
+    <div class="sidebar">
+        <div style="padding: 10px 15px; border-bottom: 1px solid #88c227; margin-bottom: 10px;">
+            <img src="logo.png" alt="Logo" style="height: 30px; margin-right: 8px;" />
+            <b>REHA-JUNIOR</b>
+        </div>
+
+        <NavLink href="" Match="NavLinkMatch.All">Strona główna</NavLink>
+        <NavLink href="pacjenci">Pacjenci</NavLink>
+        <NavLink href="fizjoterapeuci">Fizjoterapeuci</NavLink>
+        <NavLink href="wizyty">Wizyty</NavLink>
+    </div>
+
+    <main>
+        <div class="gora">
+            <b>Centrum Rehabilitacji REHA-JUNIOR</b>
+            <span style="float: right; color: gray;">Projekt Programowanie 3</span>
+        </div>
+
+        <div>
+            @Body
+        </div>
+
+        <hr />
+        <p style="text-align: center; color: gray; font-size: 13px;">
+            Centrum Rehabilitacji REHA-JUNIOR - 2026
+        </p>
+    </main>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
+    Wystąpił błąd.
+    <a href="." class="reload">Odśwież</a>
     <span class="dismiss">🗙</span>
 </div>
