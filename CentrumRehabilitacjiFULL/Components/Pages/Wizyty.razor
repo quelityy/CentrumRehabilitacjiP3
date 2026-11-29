@@ -144,6 +144,7 @@
                                 <button class="btn btn-success btn-sm" @onclick='() => ZmienStatus(w.Id, "Zrealizowana")'>Zrobiona</button>
                                 <button class="btn btn-warning btn-sm" @onclick='() => ZmienStatus(w.Id, "Odwołana")'>Odwołaj</button>
                             }
+                            <button class="btn btn-info btn-sm" @onclick="() => PokazFakture(w)">Faktura</button>
                             <button class="btn btn-primary btn-sm" @onclick="() => Edytuj(w)">Edytuj</button>
                             <button class="btn btn-danger btn-sm" @onclick="() => Usun(w.Id)">Usuń</button>
                         </td>
@@ -153,6 +154,72 @@
         </table>
     }
 </div>
+
+@* podglad testowej faktury po kliknieciu przycisku *@
+@if (fakturaWizyta != null)
+{
+    <div class="karta faktura-box">
+        <div style="display: flex; justify-content: space-between;">
+            <div>
+                <h4>FAKTURA TEST NR FV/2026/@fakturaWizyta.Id</h4>
+                <p>Data wystawienia: @DateTime.Now.ToString("dd.MM.yyyy")</p>
+            </div>
+            <div class="bez-druku">
+                <button class="btn btn-zielony btn-sm" onclick="window.print()">Drukuj / Zapisz PDF</button>
+                <button class="btn btn-secondary btn-sm" @onclick="ZamknijFakture">Zamknij</button>
+            </div>
+        </div>
+
+        <hr />
+
+        <div class="row">
+            <div class="col-md-6">
+                <p><b>Sprzedawca:</b></p>
+                <p>
+                    Centrum Rehabilitacji REHA-JUNIOR<br />
+                    ul. TestTEST<br />
+                    NIP: 123-456-11-11
+                </p>
+            </div>
+            <div class="col-md-6">
+                <p><b>Nabywca (Pacjent):</b></p>
+                <p>
+                    @serwis.PobierzNazwePacjenta(fakturaWizyta.PacjentId)<br />
+                    Data zabiegu: @fakturaWizyta.DataWizyty.ToString("dd.MM.yyyy HH:mm")<br />
+                    Fizjoterapeuta: @serwis.PobierzNazweFizjo(fakturaWizyta.FizjoterapeutaId)
+                </p>
+            </div>
+        </div>
+
+        <table class="table table-bordered" style="margin-top: 15px;">
+            <thead>
+                <tr>
+                    <th>Lp.</th>
+                    <th>Usługa / Zabieg</th>
+                    <th>Ilość</th>
+                    <th>Cena</th>
+                    <th>Wartość</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>@fakturaWizyta.OpisZabiegu</td>
+                    <td>1</td>
+                    <td>@fakturaWizyta.Cena zł</td>
+                    <td>@fakturaWizyta.Cena zł</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h5 style="text-align: right; margin-top: 15px;">
+            Razem do zapłaty: @fakturaWizyta.Cena zł
+        </h5>
+        <p style="color: gray; font-size: 12px;">
+            * Dokument wygenerowany testowo w systemie REHA-JUNIOR.
+        </p>
+    </div>
+}
 
 @code {
     Wizyta wizyta = new Wizyta();
@@ -295,5 +362,17 @@
         {
             Anuluj();
         }
+    }
+
+    Wizyta fakturaWizyta = null;
+
+    void PokazFakture(Wizyta w)
+    {
+        fakturaWizyta = w;
+    }
+
+    void ZamknijFakture()
+    {
+        fakturaWizyta = null;
     }
 }
