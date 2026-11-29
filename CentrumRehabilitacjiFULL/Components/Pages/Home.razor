@@ -1,7 +1,135 @@
-﻿@page "/"
+@page "/"
+@using CentrumRehabilitacjiFULL.Models
+@using CentrumRehabilitacjiFULL.Services
+@inject FizjoService serwis
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Strona główna</PageTitle>
 
-<h1>Hello, world!</h1>
+<h3>Centrum Rehabilitacji REHA-JUNIOR</h3>
+<p>Panel do zarządzania pacjentami, fizjoterapeutami i wizytami.</p>
 
-Welcome to your new app.
+@* kafelki ze statystykami na gorze *@
+<div class="row">
+    <div class="col-md-3">
+        <div class="karta" style="text-align: center;">
+            <p>Pacjenci</p>
+            <h2>@ilePacjentow</h2>
+            <a href="pacjenci" class="btn btn-zielony btn-sm">Otwórz</a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="karta" style="text-align: center;">
+            <p>Fizjoterapeuci</p>
+            <h2>@ileFizjo</h2>
+            <a href="fizjoterapeuci" class="btn btn-zielony btn-sm">Otwórz</a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="karta" style="text-align: center;">
+            <p>Zaplanowane wizyty</p>
+            <h2>@ileZaplanowanych</h2>
+            <a href="wizyty" class="btn btn-zielony btn-sm">Otwórz</a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="karta" style="text-align: center;">
+            <p>Przychód (zrealizowane)</p>
+            <h2>@kasa zł</h2>
+            <span>Zrealizowane: @ileZrealizowanych</span>
+        </div>
+    </div>
+</div>
+
+@* tabelka z najblizszymi wizytami *@
+<div class="karta">
+    <h5>Najbliższe wizyty</h5>
+
+    @if (najblizsze.Count == 0)
+    {
+        <p>Brak zaplanowanych wizyt. Możesz dodać w zakładce <a href="wizyty">Wizyty</a>.</p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Pacjent</th>
+                    <th>Fizjoterapeuta</th>
+                    <th>Zabieg</th>
+                    <th>Cena</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var w in najblizsze)
+                {
+                    <tr>
+                        <td>@w.DataWizyty.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@serwis.PobierzNazwePacjenta(w.PacjentId)</td>
+                        <td>@serwis.PobierzNazweFizjo(w.FizjoterapeutaId)</td>
+                        <td>@w.OpisZabiegu</td>
+                        <td>@w.Cena zł</td>
+                        <td>@w.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+<div class="karta">
+    <h5>Kontakt i godziny otwarcia</h5>
+    <p>Poniedziałek - Piątek: 08:00 - 20:00</p>
+    <p>Sobota: 09:00 - 14:00</p>
+    <p>Tel: +48 500 123 456 | kontakt@rehajunior.pl</p>
+</div>
+
+@code {
+    int ilePacjentow = 0;
+    int ileFizjo = 0;
+    int ileZaplanowanych = 0;
+    int ileZrealizowanych = 0;
+    decimal kasa = 0;
+    List<Wizyta> najblizsze = new List<Wizyta>();
+
+    // liczy wszystko przy wejsciu na strone glowna
+    protected override void OnInitialized()
+    {
+        var pacjenci = serwis.PobierzPacjentow();
+        var fizjo = serwis.PobierzFizjoterapeutow();
+        var wizyty = serwis.PobierzWizyty();
+
+        ilePacjentow = pacjenci.Count;
+        ileFizjo = fizjo.Count;
+
+        ileZaplanowanych = 0;
+        ileZrealizowanych = 0;
+        kasa = 0;
+
+        // lecimy petla po wizytach i zliczamy kase
+        foreach (var w in wizyty)
+        {
+            if (w.Status == "Zaplanowana")
+                ileZaplanowanych++;
+
+            if (w.Status == "Zrealizowana")
+            {
+                ileZrealizowanych++;
+                kasa = kasa + w.Cena;
+            }
+        }
+
+        // bierzemy max 5 najblizszych zeby nie rozwalic ekranu
+        najblizsze.Clear();
+        foreach (var w in wizyty)
+        {
+            if (w.Status == "Zaplanowana")
+            {
+                najblizsze.Add(w);
+                if (najblizsze.Count == 5)
+                    break;
+            }
+        }
+    }
+}

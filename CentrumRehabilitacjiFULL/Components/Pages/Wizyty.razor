@@ -1,0 +1,299 @@
+@page "/wizyty"
+@using CentrumRehabilitacjiFULL.Models
+@using CentrumRehabilitacjiFULL.Services
+@inject FizjoService serwis
+@rendermode InteractiveServer
+
+<PageTitle>Wizyty</PageTitle>
+
+<h3>Wizyty</h3>
+
+@* filtry nad tabelka *@
+<div class="row" style="margin-bottom: 15px;">
+    <div class="col-md-4">
+        <label>Status:</label>
+        <select class="form-control" @bind="filtrStatus">
+            <option value="Wszystkie">Wszystkie</option>
+            <option value="Zaplanowana">Zaplanowana</option>
+            <option value="Zrealizowana">Zrealizowana</option>
+            <option value="Odwołana">Odwołana</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label>Fizjoterapeuta:</label>
+        <select class="form-control" @bind="filtrFizjoId">
+            <option value="0">Wszyscy</option>
+            @foreach (var f in serwis.PobierzFizjoterapeutow())
+            {
+                <option value="@f.Id">@f.Imie @f.Nazwisko</option>
+            }
+        </select>
+    </div>
+</div>
+
+@* formularz umawiania wizyty *@
+<div class="karta">
+    <h5>@(edycja ? "Edytuj wizytę" : "Umów nową wizytę")</h5>
+
+    @if (blad != "")
+    {
+        <div class="alert alert-danger">@blad</div>
+    }
+    @if (sukces != "")
+    {
+        <div class="alert alert-success">@sukces</div>
+    }
+
+    <div class="row">
+        <div class="col-md-4" style="margin-bottom: 10px;">
+            <label>Pacjent</label>
+            <select class="form-control" @bind="wizyta.PacjentId">
+                <option value="0">-- wybierz --</option>
+                @foreach (var p in serwis.PobierzPacjentow())
+                {
+                    <option value="@p.Id">@p.Imie @p.Nazwisko</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-4" style="margin-bottom: 10px;">
+            <label>Fizjoterapeuta</label>
+            <select class="form-control" @bind="wizyta.FizjoterapeutaId">
+                <option value="0">-- wybierz --</option>
+                @foreach (var f in serwis.PobierzFizjoterapeutow())
+                {
+                    <option value="@f.Id">@f.Imie @f.Nazwisko</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-4" style="margin-bottom: 10px;">
+            <label>Data i godzina</label>
+            <input type="datetime-local" class="form-control" @bind="wizyta.DataWizyty" />
+        </div>
+
+        <div class="col-md-5" style="margin-bottom: 10px;">
+            <label>Opis zabiegu</label>
+            <input class="form-control" @bind="wizyta.OpisZabiegu" />
+        </div>
+
+        <div class="col-md-2" style="margin-bottom: 10px;">
+            <label>Cena (zł)</label>
+            <input type="number" class="form-control" @bind="wizyta.Cena" />
+        </div>
+
+        <div class="col-md-2" style="margin-bottom: 10px;">
+            <label>Status</label>
+            <select class="form-control" @bind="wizyta.Status">
+                <option value="Zaplanowana">Zaplanowana</option>
+                <option value="Zrealizowana">Zrealizowana</option>
+                <option value="Odwołana">Odwołana</option>
+            </select>
+        </div>
+
+        <div class="col-md-3" style="margin-top: 24px;">
+            @if (edycja)
+            {
+                <button class="btn btn-success" @onclick="ZapiszZmiany">Zapisz</button>
+                <button class="btn btn-secondary" @onclick="Anuluj">Anuluj</button>
+            }
+            else
+            {
+                <button class="btn btn-zielony" @onclick="Dodaj">Dodaj wizytę</button>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="karta">
+    <h5>Lista wizyt (@PobierzFiltrowane().Count)</h5>
+
+    @if (PobierzFiltrowane().Count == 0)
+    {
+        <p>Brak wizyt.</p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Data</th>
+                    <th>Pacjent</th>
+                    <th>Fizjoterapeuta</th>
+                    <th>Zabieg</th>
+                    <th>Cena</th>
+                    <th>Status</th>
+                    <th>Opcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var w in PobierzFiltrowane())
+                {
+                    <tr>
+                        <td>@w.Id</td>
+                        <td>@w.DataWizyty.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@serwis.PobierzNazwePacjenta(w.PacjentId)</td>
+                        <td>@serwis.PobierzNazweFizjo(w.FizjoterapeutaId)</td>
+                        <td>@w.OpisZabiegu</td>
+                        <td>@w.Cena zł</td>
+                        <td>@w.Status</td>
+                        <td>
+                            @if (w.Status == "Zaplanowana")
+                            {
+                                <button class="btn btn-success btn-sm" @onclick='() => ZmienStatus(w.Id, "Zrealizowana")'>Zrobiona</button>
+                                <button class="btn btn-warning btn-sm" @onclick='() => ZmienStatus(w.Id, "Odwołana")'>Odwołaj</button>
+                            }
+                            <button class="btn btn-primary btn-sm" @onclick="() => Edytuj(w)">Edytuj</button>
+                            <button class="btn btn-danger btn-sm" @onclick="() => Usun(w.Id)">Usuń</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    Wizyta wizyta = new Wizyta();
+    bool edycja = false;
+    string blad = "";
+    string sukces = "";
+
+    string filtrStatus = "Wszystkie";
+    int filtrFizjoId = 0;
+
+    protected override void OnInitialized()
+    {
+        UstawDomyslnaDate();
+    }
+
+    // wrzuca jutro na 10:00 zeby nie bylo daty z roku 0001
+    void UstawDomyslnaDate()
+    {
+        wizyta.DataWizyty = DateTime.Today.AddDays(1).AddHours(10);
+        wizyta.Cena = 150;
+        wizyta.Status = "Zaplanowana";
+    }
+
+    // reczne filtrowanie w petli
+    List<Wizyta> PobierzFiltrowane()
+    {
+        var wszystkie = serwis.PobierzWizyty();
+        List<Wizyta> wynik = new List<Wizyta>();
+
+        foreach (var w in wszystkie)
+        {
+            if (filtrStatus != "Wszystkie" && w.Status != filtrStatus)
+                continue;
+
+            if (filtrFizjoId != 0 && w.FizjoterapeutaId != filtrFizjoId)
+                continue;
+
+            wynik.Add(w);
+        }
+        return wynik;
+    }
+
+    void Dodaj()
+    {
+        if (!Sprawdz())
+            return;
+
+        serwis.DodajWizyte(wizyta);
+        Console.WriteLine("dodano wizyte");
+        wizyta = new Wizyta();
+        UstawDomyslnaDate();
+        blad = "";
+        sukces = "Dodano wizytę!";
+    }
+
+    void Edytuj(Wizyta w)
+    {
+        wizyta = new Wizyta();
+        wizyta.Id = w.Id;
+        wizyta.PacjentId = w.PacjentId;
+        wizyta.FizjoterapeutaId = w.FizjoterapeutaId;
+        wizyta.DataWizyty = w.DataWizyty;
+        wizyta.OpisZabiegu = w.OpisZabiegu;
+        wizyta.Cena = w.Cena;
+        wizyta.Status = w.Status;
+
+        edycja = true;
+        blad = "";
+        sukces = "";
+    }
+
+    void ZapiszZmiany()
+    {
+        if (!Sprawdz(wizyta.Id))
+            return;
+
+        serwis.AktualizujWizyte(wizyta);
+        edycja = false;
+        wizyta = new Wizyta();
+        UstawDomyslnaDate();
+        blad = "";
+        sukces = "Zapisano zmiany!";
+    }
+
+    void Anuluj()
+    {
+        edycja = false;
+        wizyta = new Wizyta();
+        UstawDomyslnaDate();
+        blad = "";
+        sukces = "";
+    }
+
+    // walidacja czy wszystko wybrane i czy fizjo nie ma wtedy kogos innego
+    bool Sprawdz(int? idDoIgnorowania = null)
+    {
+        sukces = "";
+
+        if (wizyta.PacjentId == 0)
+        {
+            blad = "Wybierz pacjenta!";
+            return false;
+        }
+        if (wizyta.FizjoterapeutaId == 0)
+        {
+            blad = "Wybierz fizjoterapeute!";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(wizyta.OpisZabiegu))
+        {
+            blad = "Wpisz opis zabiegu!";
+            return false;
+        }
+        if (!edycja && wizyta.DataWizyty < DateTime.Now)
+        {
+            blad = "Nie mozna umawiac wizyty w przeszlosci!";
+            return false;
+        }
+        if (serwis.CzyTerminZajety(wizyta.FizjoterapeutaId, wizyta.DataWizyty, idDoIgnorowania))
+        {
+            blad = "Ten fizjoterapeuta ma juz zajety ten termin!";
+            return false;
+        }
+
+        blad = "";
+        return true;
+    }
+
+    void ZmienStatus(int id, string nowyStatus)
+    {
+        serwis.ZmienStatusWizyty(id, nowyStatus);
+        sukces = "Zmieniono status na: " + nowyStatus;
+    }
+
+    void Usun(int id)
+    {
+        serwis.UsunWizyte(id);
+        sukces = "Usunieto wizyte.";
+        if (edycja && wizyta.Id == id)
+        {
+            Anuluj();
+        }
+    }
+}

@@ -1,0 +1,199 @@
+@page "/fizjoterapeuci"
+@using CentrumRehabilitacjiFULL.Models
+@using CentrumRehabilitacjiFULL.Services
+@inject FizjoService serwis
+@rendermode InteractiveServer
+
+<PageTitle>Fizjoterapeuci</PageTitle>
+
+<h3>Fizjoterapeuci</h3>
+
+<div style="margin-bottom: 15px; max-width: 400px;">
+    <input class="form-control" placeholder="Szukaj fizjoterapeuty..." @bind="szukane" @bind:event="oninput" />
+</div>
+
+@* prawie to samo co w pacjentach *@
+<div class="karta">
+    <h5>@(edycja ? "Edytuj fizjoterapeutę" : "Dodaj fizjoterapeutę")</h5>
+
+    @if (blad != "")
+    {
+        <div class="alert alert-danger">@blad</div>
+    }
+    @if (sukces != "")
+    {
+        <div class="alert alert-success">@sukces</div>
+    }
+
+    <div class="row">
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Imię</label>
+            <input class="form-control" @bind="fizjo.Imie" />
+        </div>
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Nazwisko</label>
+            <input class="form-control" @bind="fizjo.Nazwisko" />
+        </div>
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Specjalizacja</label>
+            <input class="form-control" @bind="fizjo.Specjalizacja" />
+        </div>
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Telefon</label>
+            <input class="form-control" @bind="fizjo.Telefon" />
+        </div>
+        <div class="col-md-9" style="margin-bottom: 10px;">
+            <label>Email</label>
+            <input class="form-control" @bind="fizjo.Email" />
+        </div>
+        <div class="col-md-3" style="margin-top: 24px;">
+            @if (edycja)
+            {
+                <button class="btn btn-success" @onclick="ZapiszZmiany">Zapisz</button>
+                <button class="btn btn-secondary" @onclick="Anuluj">Anuluj</button>
+            }
+            else
+            {
+                <button class="btn btn-zielony" @onclick="Dodaj">Dodaj</button>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="karta">
+    <h5>Lista fizjoterapeutów (@Lista().Count)</h5>
+
+    @if (Lista().Count == 0)
+    {
+        <p>Brak fizjoterapeutów.</p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Imię</th>
+                    <th>Nazwisko</th>
+                    <th>Specjalizacja</th>
+                    <th>Telefon</th>
+                    <th>Email</th>
+                    <th>Opcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Lista())
+                {
+                    <tr>
+                        <td>@f.Id</td>
+                        <td>@f.Imie</td>
+                        <td>@f.Nazwisko</td>
+                        <td>@f.Specjalizacja</td>
+                        <td>@f.Telefon</td>
+                        <td>@f.Email</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" @onclick="() => Edytuj(f)">Edytuj</button>
+                            <button class="btn btn-danger btn-sm" @onclick="() => Usun(f.Id)">Usuń</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    Fizjoterapeuta fizjo = new Fizjoterapeuta();
+    bool edycja = false;
+    string szukane = "";
+    string blad = "";
+    string sukces = "";
+
+    List<Fizjoterapeuta> Lista()
+    {
+        return serwis.WyszukajFizjoterapeutow(szukane);
+    }
+
+    void Dodaj()
+    {
+        if (!Sprawdz())
+            return;
+
+        serwis.DodajFizjoterapeute(fizjo);
+        fizjo = new Fizjoterapeuta();
+        blad = "";
+        sukces = "Dodano fizjoterapeute!";
+    }
+
+    void Edytuj(Fizjoterapeuta f)
+    {
+        fizjo = new Fizjoterapeuta();
+        fizjo.Id = f.Id;
+        fizjo.Imie = f.Imie;
+        fizjo.Nazwisko = f.Nazwisko;
+        fizjo.Specjalizacja = f.Specjalizacja;
+        fizjo.Telefon = f.Telefon;
+        fizjo.Email = f.Email;
+
+        edycja = true;
+        blad = "";
+        sukces = "";
+    }
+
+    void ZapiszZmiany()
+    {
+        if (!Sprawdz())
+            return;
+
+        serwis.AktualizujFizjoterapeute(fizjo);
+        edycja = false;
+        fizjo = new Fizjoterapeuta();
+        blad = "";
+        sukces = "Zapisano zmiany!";
+    }
+
+    void Anuluj()
+    {
+        edycja = false;
+        fizjo = new Fizjoterapeuta();
+        blad = "";
+        sukces = "";
+    }
+
+    bool Sprawdz()
+    {
+        sukces = "";
+        if (string.IsNullOrWhiteSpace(fizjo.Imie))
+        {
+            blad = "Podaj imie!";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(fizjo.Nazwisko))
+        {
+            blad = "Podaj nazwisko!";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(fizjo.Specjalizacja))
+        {
+            blad = "Podaj specjalizacje!";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(fizjo.Telefon))
+        {
+            blad = "Podaj telefon!";
+            return false;
+        }
+        blad = "";
+        return true;
+    }
+
+    void Usun(int id)
+    {
+        serwis.UsunFizjoterapeute(id);
+        sukces = "Usunieto fizjoterapeute.";
+        if (edycja && fizjo.Id == id)
+        {
+            Anuluj();
+        }
+    }
+}

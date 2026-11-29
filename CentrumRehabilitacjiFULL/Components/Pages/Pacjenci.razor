@@ -1,0 +1,201 @@
+@page "/pacjenci"
+@using CentrumRehabilitacjiFULL.Models
+@using CentrumRehabilitacjiFULL.Services
+@inject FizjoService serwis
+@rendermode InteractiveServer
+
+<PageTitle>Pacjenci</PageTitle>
+
+<h3>Pacjenci</h3>
+
+@* szukajka na zywo *@
+<div style="margin-bottom: 15px; max-width: 400px;">
+    <input class="form-control" placeholder="Szukaj pacjenta..." @bind="szukane" @bind:event="oninput" />
+</div>
+
+@* formularz do dodawania i edycji (jeden do obu rzeczy zeby nie robic osobnej strony) *@
+<div class="karta">
+    <h5>@(edycja ? "Edytuj pacjenta" : "Dodaj pacjenta")</h5>
+
+    @if (blad != "")
+    {
+        <div class="alert alert-danger">@blad</div>
+    }
+    @if (sukces != "")
+    {
+        <div class="alert alert-success">@sukces</div>
+    }
+
+    <div class="row">
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Imię</label>
+            <input class="form-control" @bind="nowy.Imie" />
+        </div>
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Nazwisko</label>
+            <input class="form-control" @bind="nowy.Nazwisko" />
+        </div>
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Telefon</label>
+            <input class="form-control" @bind="nowy.Telefon" />
+        </div>
+        <div class="col-md-3" style="margin-bottom: 10px;">
+            <label>Email</label>
+            <input class="form-control" @bind="nowy.Email" />
+        </div>
+        <div class="col-md-9" style="margin-bottom: 10px;">
+            <label>Notatki</label>
+            <input class="form-control" @bind="nowy.Notatki" />
+        </div>
+        <div class="col-md-3" style="margin-top: 24px;">
+            @if (edycja)
+            {
+                <button class="btn btn-success" @onclick="ZapiszZmiany">Zapisz</button>
+                <button class="btn btn-secondary" @onclick="Anuluj">Anuluj</button>
+            }
+            else
+            {
+                <button class="btn btn-zielony" @onclick="Dodaj">Dodaj</button>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="karta">
+    <h5>Lista pacjentów (@PobierzListe().Count)</h5>
+
+    @if (PobierzListe().Count == 0)
+    {
+        <p>Brak pacjentów.</p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Imię</th>
+                    <th>Nazwisko</th>
+                    <th>Telefon</th>
+                    <th>Email</th>
+                    <th>Notatki</th>
+                    <th>Wizyty</th>
+                    <th>Opcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in PobierzListe())
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>@p.Imie</td>
+                        <td>@p.Nazwisko</td>
+                        <td>@p.Telefon</td>
+                        <td>@p.Email</td>
+                        <td>@p.Notatki</td>
+                        <td>@serwis.PobierzLiczbeWizytPacjenta(p.Id)</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" @onclick="() => Edytuj(p)">Edytuj</button>
+                            <button class="btn btn-danger btn-sm" @onclick="() => Usun(p.Id)">Usuń</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    Pacjent nowy = new Pacjent();
+    bool edycja = false;
+    string szukane = "";
+    string blad = "";
+    string sukces = "";
+
+    List<Pacjent> PobierzListe()
+    {
+        return serwis.WyszukajPacjentow(szukane);
+    }
+
+    void Dodaj()
+    {
+        if (Sprawdz() == false)
+            return;
+
+        serwis.DodajPacjenta(nowy);
+        nowy = new Pacjent(); // reset pol po dodaniu
+        blad = "";
+        sukces = "Dodano pacjenta!";
+    }
+
+    void Edytuj(Pacjent p)
+    {
+        // przepisuje pola recznie bo jak przypisalem nowy = p to zmienialo od razu w tabeli zanim kliknalem zapisz xd
+        nowy = new Pacjent();
+        nowy.Id = p.Id;
+        nowy.Imie = p.Imie;
+        nowy.Nazwisko = p.Nazwisko;
+        nowy.Telefon = p.Telefon;
+        nowy.Email = p.Email;
+        nowy.Notatki = p.Notatki;
+
+        edycja = true;
+        blad = "";
+        sukces = "";
+    }
+
+    void ZapiszZmiany()
+    {
+        if (Sprawdz() == false)
+            return;
+
+        serwis.AktualizujPacjenta(nowy);
+        edycja = false;
+        nowy = new Pacjent();
+        blad = "";
+        sukces = "Zapisano zmiany!";
+    }
+
+    void Anuluj()
+    {
+        edycja = false;
+        nowy = new Pacjent();
+        blad = "";
+        sukces = "";
+    }
+
+    // sprawdzam czy ktos nie wyslal pustego formularza
+    bool Sprawdz()
+    {
+        sukces = "";
+        if (string.IsNullOrWhiteSpace(nowy.Imie))
+        {
+            blad = "Podaj imie!";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(nowy.Nazwisko))
+        {
+            blad = "Podaj nazwisko!";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(nowy.Telefon))
+        {
+            blad = "Podaj telefon!";
+            return false;
+        }
+        blad = "";
+        return true;
+    }
+
+    void Usun(int id)
+    {
+        serwis.UsunPacjenta(id);
+        sukces = "Usunieto pacjenta.";
+
+        // jak akurat go edytowalem to czyscimy formularz
+        if (edycja && nowy.Id == id)
+        {
+            Anuluj();
+        }
+    }
+}
